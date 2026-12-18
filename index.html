@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход</title>
+</head>
+<body>
+  <input id="email" type="email" placeholder="Почта">
+  <button onclick="sendCode()">Получить код</button>
+  <br>
+  <input id="code" placeholder="Код">
+  <button onclick="verify()">Проверить</button>
+  <p id="status"></p>
+
+  <script>
+    async function sendCode() {
+      const email = document.getElementById('email').value;
+      const r = await fetch('/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const d = await r.json();
+      document.getElementById('status').textContent = d.message;
+    }
+
+    async function verify() {
+      const email = document.getElementById('email').value;
+      const code = document.getElementById('code').value;
+      const r = await fetch('/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code })
+      });
+      const d = await r.json();
+      document.getElementById('status').textContent = d.message;
+      if (d.ok) localStorage.setItem('token', d.token);
+    }
+  </script>
+</body>
+</html>
