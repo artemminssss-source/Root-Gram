@@ -7,41 +7,34 @@ const app = express();
 app.use(express.json());
 app.use(express.static('public'));
 
-const codes = new Map();          // email -> { code, expires, attempts }
-const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
-const CODE_TTL = 5 * 60 * 1000;   // 5 минут
+const codes = new Map();
+const JWT_SECRET = process.env.JWT_SECRET || 'change-me';
+const CODE_TTL = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
-// --- rate limit по IP (простой, in-memory) ---
 const ipHits = new Map();
 function rateLimit(req, res, next) {
   const ip = req.ip;
   const now = Date.now();
-  const rec = ipHits.get(ip) || { count: 0, reset: now + 60_000 };
-  if (now > rec.reset) { rec.count = 0; rec.reset = now + 60_000; }
+  const rec = ipHits.get(ip) || { count: 0, reset: now + 60000 };
+  if (now > rec.reset) { rec.count = 0; rec.reset = now + 60000; }
   rec.count++;
   ipHits.set(ip, rec);
   if (rec.count > 10) return res.status(429).json({ ok: false, message: 'Слишком много запросов' });
   next();
 }
 
-// --- почта ---
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
   port: Number(process.env.SMTP_PORT || 587),
   secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
+  auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS }
 });
 
-// --- отправка кода ---
 app.post('/send-code', rateLimit, async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return res.status(400).json({ ok: false, message: 'Некорректная почта' });
-  }
 
   const code = crypto.randomInt(100000, 999999).toString();
   codes.set(email, { code, expires: Date.now() + CODE_TTL, attempts: 0 });
@@ -60,7 +53,6 @@ app.post('/send-code', rateLimit, async (req, res) => {
   }
 });
 
-// --- проверка кода ---
 app.post('/verify', rateLimit, (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const code = String(req.body.code || '').trim();
@@ -76,19 +68,15 @@ app.post('/verify', rateLimit, (req, res) => {
   }
   rec.attempts++;
 
-  if (rec.code !== code) {
-    return res.json({ ok: false, message: 'Неверный код' });
-  }
+  if (rec.code !== code) return res.json({ ok: false, message: 'Неверный код' });
 
   codes.delete(email);
   const token = jwt.sign({ email }, JWT_SECRET, { expiresIn: '7d' });
   res.json({ ok: true, message: 'Успех', token });
 });
 
-// --- защищённый эндпоинт (пример) ---
 app.get('/me', (req, res) => {
-  const auth = req.headers.authorization || '';
-  const token = auth.replace('Bearer ', '');
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
   try {
     const payload = jwt.verify(token, JWT_SECRET);
     res.json({ ok: true, email: payload.email });
