@@ -5,6 +5,7 @@
   "scripts": { "start": "node server.js" },
   "dependencies": {
     "express": "^4.19.2",
-    "nodemailer": "^6.9.13"
+    "nodemailer": "^6.9.13",
+    "jsonwebtoken": "^9.0.2"
   }
 }
