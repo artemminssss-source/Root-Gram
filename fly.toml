@@ -1,11 +1,20 @@
-app = "messenger-otp"
-primary_region = "fra"
+# fly.toml app configuration file generated for root-gram on 2026-12-18T23:24:17Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'root-gram'
+primary_region = 'iad'
 
 [build]
-
 [http_service]
-  internal_port = 3000
+  internal_port = 8080
   force_https = true
-  auto_stop_machines = true
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
+
+[[vm]]
+  memory = '256mb'
+  cpu_kind = 'shared'
+  cpus = 1
